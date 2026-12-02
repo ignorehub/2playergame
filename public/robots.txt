@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Cyber Vault Infiltration - 2-player co-op game
+Sitemap: https://cyber-vault-infiltration.vercel.app/sitemap.xml

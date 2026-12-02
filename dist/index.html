@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cyber Vault Infiltration - 2-player local co-op game">
+  <meta name="theme-color" content="#1a1a2e">
+  <title>Cyber Vault Infiltration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0f0f1a;
+      --bg-secondary: #1a1a2e;
+      --bg-tertiary: #16213e;
+      --fg-primary: #ecf0f1;
+      --fg-secondary: #bdc3c7;
+      --accent-primary: #f39c12;
+      --accent-secondary: #e74c3c;
+      --accent-success: #2ecc71;
+      --accent-info: #3498db;
+      --border-color: #2a2a4a;
+      --card-bg: rgba(22, 33, 62, 0.95);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes slideOut {
+      from { opacity: 1; transform: translateX(0); }
+      to { opacity: 0; transform: translateX(-20px); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: var(--bg-primary);
+      color: var(--fg-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    header {
+      width: 100%;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.5rem, 5vw, 2.5rem);
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-success));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 400;
+      font-size: 0.875rem;
+      color: var(--fg-secondary);
+      margin-top: 4px;
+      letter-spacing: 1px;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      background: var(--bg-tertiary);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      border: 2px solid var(--border-color);
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      background: var(--bg-tertiary);
+    }
+
+    .controls-panel {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      padding: 0 4px;
+    }
+
+    .control-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    .control-card h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-card h3::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .control-card.player1 h3::before { background: var(--accent-success); }
+    .control-card.player2 h3::before { background: var(--accent-info); }
+    .control-card.system h3::before { background: var(--accent-primary); }
+
+    .key-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 0.875rem;
+    }
+
+    .key-row:last-child { margin-bottom: 0; }
+
+    .key-label {
+      min-width: 100px;
+      color: var(--fg-secondary);
+      font-size: 0.8125rem;
+    }
+
+    .keys {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .key {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--fg-primary);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .key.primary { border-color: var(--accent-success); }
+    .key.secondary { border-color: var(--accent-info); }
+    .key.system { border-color: var(--accent-primary); }
+
+    .level-selector {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 4px;
+    }
+
+    .level-selector label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      white-space: nowrap;
+    }
+
+    .level-selector select {
+      flex: 1;
+      max-width: 200px;
+      padding: 10px 14px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.875rem;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--fg-primary);
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f39c12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 40px;
+    }
+
+    .level-selector select:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(243, 156, 18, 0.2);
+    }
+
+    .level-selector select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.875rem;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary), #e67e22);
+      color: var(--bg-primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(243, 156, 18, 0.4);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, var(--accent-success), #27ae60);
+      color: var(--bg-primary);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--accent-secondary), #c0392b);
+      color: var(--fg-primary);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    #notifications {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 320px;
+      pointer-events: none;
+    }
+
+    .notification {
+      pointer-events: auto;
+      font-family: 'Roboto', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    footer {
+      width: 100%;
+      max-width: 900px;
+      text-align: center;
+      padding: 20px 0;
+      color: var(--fg-secondary);
+      font-size: 0.75rem;
+      border-top: 1px solid var(--border-color);
+      margin-top: 20px;
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 12px; }
+      .controls-panel { grid-template-columns: 1fr; }
+      .level-selector { flex-direction: column; align-items: stretch; }
+      .level-selector select { max-width: none; }
+      .btn-group { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script type="module" crossorigin src="/assets/index-D_1rF0Hy.js"></script>
+</head>
+<body>
+  <div class="game-container">
+    <header>
+      <h1>Cyber Vault Infiltration</h1>
+      <p class="subtitle">Two Agents • One Mission • Zero Margin for Error</p>
+    </header>
+
+    <div class="canvas-wrapper">
+      <canvas id="game-canvas" width="800" height="600"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-card player1">
+        <h3>Player 1 (Green Agent)</h3>
+        <div class="key-row">
+          <span class="key-label">Move Up</span>
+          <div class="keys"><kbd class="key primary">W</kbd></div>
+        </div>
+        <div class="key-row">
+          <span class="key-label">Move Left</span>
+          <div class="keys"><kbd class="key primary">A</kbd></div>
+        </div>
+        <div class="key-row">
+          <span class="key-label">Move Down</span>
+          <div class="keys"><kbd class="key primary">S</kbd></div>
+        </div>
+        <div class="key-row">
+          <span class="key-label">Move Right</span>
+          <div class="keys"><kbd class="key primary">D</kbd></div>
+        </div>
+      </div>
+
+      <div class="control-card player2">
+        <h3>Player 2 (Blue Agent)</h3>
+        <div class="key-row">
+          <span class="key-label">Move Up</span>
+          <div class="keys"><kbd class="key secondary">▲</kbd></div>
+        </div>
+        <div class="key-row">
+          <span class="key-label">Move Left</span>
+          <div class="keys"><kbd class="key secondary">◄</kbd></div>
+        </div>
+        <div class="key-row">
+          <span class="key-label">Move Down</span>
+          <div class="keys"><kbd class="key secondary">▼</kbd></div>
+        </div>
+        <div class="key-row">
+          <span class="key-label">Move Right</span>
+          <div class="keys"><kbd class="key secondary">►</kbd></div>
+        </div>
+      </div>
+
+      <div class="control-card system">
+        <h3>System Controls</h3>
+        <div class="key-row">
+          <span class="key-label">Pause/Resume</span>
+          <div class="keys"><kbd class="key system">SPACE</kbd> / <kbd class="key system">ESC</kbd></div>
+        </div>
+        <div class="key-row">
+          <span class="key-label">Restart Level</span>
+          <div class="keys"><kbd class="key system">R</kbd></div>
+        </div>
+        <div class="key-row">
+          <span class="key-label">Start/Next</span>
+          <div class="keys"><kbd class="key system">ENTER</kbd></div>
+        </div>
+        <div class="key-row">
+          <span class="key-label">Select Level</span>
+          <div class="keys"><kbd class="key system">1</kbd> <kbd class="key system">2</kbd> <kbd class="key system">3</kbd></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="level-selector">
+      <label for="level-select">Mission:</label>
+      <select id="level-select" disabled>
+        <option value="1">1 - Training Facility</option>
+        <option value="2">2 - Security Corridor</option>
+        <option value="3">3 - Vault Core</option>
+      </select>
+    </div>
+
+    <div class="btn-group">
+      <button id="restart-btn" class="btn btn-danger" disabled>Restart Mission</button>
+      <button id="next-level-btn" class="btn btn-success" disabled>Next Level</button>
+    </div>
+  </div>
+
+  <div id="notifications" aria-live="polite"></div>
+
+  <footer>
+    <p>Cyber Vault Infiltration — A 2-player local co-op game built with TypeScript, Canvas &amp; Vite</p>
+  </footer>
+
+</body>
+</html>
